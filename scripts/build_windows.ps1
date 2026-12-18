@@ -12,6 +12,7 @@ function Invoke-Checked {
     }
 }
 
+$root = (Get-Location).Path
 Invoke-Checked "Install pinned build dependencies" { python -m pip install -r requirements-build.txt }
 Invoke-Checked "Install Taploom package" { python -m pip install --no-deps . }
 Invoke-Checked "Run Ruff" { python -m ruff check . }
@@ -30,6 +31,8 @@ $buildArgs = @(
     "--hidden-import", "pynput._util.win32",
     "--add-data", "LICENSE;.",
     "--add-data", "README.md;.",
+    "--add-data", "THIRD_PARTY_NOTICES.md;.",
+    "--add-data", "LICENSES/LGPL-3.0.txt;licenses",
     "--version-file", "scripts/windows_version.txt",
     "taploom/__main__.py"
 )
@@ -39,7 +42,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller build failed with exit code $LASTEXITCODE"
 }
 
-$exe = Join-Path (Get-Location) "dist/Taploom.exe"
+$exe = Join-Path $root "dist/Taploom.exe"
 if (-not (Test-Path $exe)) {
     throw "Expected executable was not created: $exe"
 }
@@ -50,20 +53,34 @@ if ($LASTEXITCODE -ne 0) {
     throw "Frozen executable smoke test failed with exit code $LASTEXITCODE"
 }
 
-$hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  Taploom.exe" | Set-Content -Path "dist/SHA256SUMS.txt" -Encoding ascii
+$packageDir = Join-Path $root "dist/package"
+if (Test-Path $packageDir) {
+    Remove-Item $packageDir -Recurse -Force
+}
+New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+Copy-Item $exe $packageDir
+Copy-Item (Join-Path $root "README.md") $packageDir
+Copy-Item (Join-Path $root "LICENSE") $packageDir
+Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") $packageDir
+Copy-Item (Join-Path $root "LICENSES") $packageDir -Recurse
 
-$zipPath = Join-Path (Get-Location) "dist/Taploom-Windows-x64.zip"
+$exeHash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+"$exeHash  Taploom.exe" | Set-Content -Path (Join-Path $packageDir "SHA256SUMS.txt") -Encoding ascii
+
+$zipPath = Join-Path $root "dist/Taploom-Windows-x64.zip"
 if (Test-Path $zipPath) {
     Remove-Item $zipPath -Force
 }
-Compress-Archive -Path @(
-    $exe,
-    (Join-Path (Get-Location) "README.md"),
-    (Join-Path (Get-Location) "LICENSE"),
-    (Join-Path (Get-Location) "dist/SHA256SUMS.txt")
-) -DestinationPath $zipPath -CompressionLevel Optimal
+Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
 
-Write-Host "Taploom Windows x64 build passed."
+$zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+@(
+    "$exeHash  Taploom.exe"
+    "$zipHash  Taploom-Windows-x64.zip"
+) | Set-Content -Path (Join-Path $root "dist/SHA256SUMS.txt") -Encoding ascii
+
+Write-Host "Taploom Windows x64 build and frozen smoke test passed."
 Write-Host "EXE: $exe"
-Write-Host "SHA256: $hash"
+Write-Host "EXE SHA256: $exeHash"
+Write-Host "ZIP: $zipPath"
+Write-Host "ZIP SHA256: $zipHash"

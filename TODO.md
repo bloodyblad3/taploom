@@ -79,8 +79,9 @@
 - [ ] Tag a GitHub Release after third-party license notices are packaged and all target-platform checks are complete.
 
 ## 7. Release prerequisites and deferred work
-- [ ] Add and bundle third-party license notices/text for PySide6/Qt and `pynput`; review LGPLv3 distribution/relinking requirements before a public binary release.
-- [ ] Decide whether the official distribution should be a one-file executable or an onedir package with replaceable shared libraries, based on that license review.
+- [x] Add third-party notices and the LGPLv3 license text to the source repository, frozen EXE data, and portable ZIP.
+- [ ] Review LGPLv3 distribution/relinking requirements for the one-file PyInstaller package; decide whether the public release should use an onedir bundle.
+- [ ] Complete the packaging-format decision after the LGPL relinking review; the current one-file build is a tested preview, not a legal compliance determination.
 - [ ] Sign the Windows executable with a publisher certificate when one is available.
 
 ## 8. Known risks / deferred work
