@@ -76,7 +76,7 @@ class ClickAction:
             raise ValueError("delay_ms must be between 0 and 60000")
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "ClickAction":
+    def from_dict(cls, data: dict[str, Any]) -> ClickAction:
         action = cls(
             x=data["x"],
             y=data["y"],
@@ -119,7 +119,7 @@ class Scenario:
             action.validate()
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Scenario":
+    def from_dict(cls, data: dict[str, Any]) -> Scenario:
         if not isinstance(data, dict):
             raise ValueError("scenario document must be an object")
         raw_actions = data.get("actions")

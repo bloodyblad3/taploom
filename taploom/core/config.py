@@ -39,7 +39,7 @@ class AppConfig:
         validate_hotkey_pair(self.start_stop_hotkey, self.emergency_stop_hotkey)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "AppConfig":
+    def from_dict(cls, data: dict[str, Any]) -> AppConfig:
         config = cls(**{key: data[key] for key in cls.__dataclass_fields__ if key in data})
         config.validate()
         return config

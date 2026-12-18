@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QGuiApplication
 from PySide6.QtWidgets import (
