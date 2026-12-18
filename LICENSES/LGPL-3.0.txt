@@ -163,6 +163,3 @@ whether future versions of the GNU Lesser General Public License shall
 apply, that proxy's public statement of acceptance of any version is
 permanent authorization for you to choose that version for the
 Library.
-
-
-[Full GNU Lesser General Public License v3 text continues below in the complete checked-in copy. The canonical text is also available at https://www.gnu.org/licenses/lgpl-3.0.txt.]
