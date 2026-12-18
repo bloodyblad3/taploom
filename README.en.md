@@ -55,7 +55,7 @@ Hotkeys can be edited in the UI. Use forms such as `ctrl+alt+space`, `ctrl+shift
 
 ## Third-party components and licenses
 
-The MIT license in `LICENSE` applies to Taploom's original code; it does not override third-party component licenses. The main components in the Windows build and their license references are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The LGPLv3 text is included under `LICENSES/` and in the portable ZIP.
+The MIT license in `LICENSE` applies to Taploom's original code; it does not override third-party component licenses. The main components in the Windows build and their license references are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The LGPLv3/GPLv3 texts and Python license are included under `LICENSES/` and in the portable ZIP.
 
 ## Safety and privacy
 

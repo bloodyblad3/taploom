@@ -33,6 +33,8 @@ $buildArgs = @(
     "--add-data", "README.md;.",
     "--add-data", "THIRD_PARTY_NOTICES.md;.",
     "--add-data", "LICENSES/LGPL-3.0.txt;licenses",
+    "--add-data", "LICENSES/GPL-3.0.txt;licenses",
+    "--add-data", "LICENSES/Python-3.12-LICENSE.txt;licenses",
     "--version-file", "scripts/windows_version.txt",
     "taploom/__main__.py"
 )

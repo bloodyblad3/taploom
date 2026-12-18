@@ -55,7 +55,7 @@ python -m taploom
 
 ## Сторонние компоненты и лицензии
 
-Лицензия MIT в `LICENSE` распространяется на оригинальный код Taploom, а не отменяет условия сторонних библиотек. Состав основных компонентов Windows-сборки и ссылки на их условия указаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); текст LGPLv3 приложен в `LICENSES/` и включается в portable ZIP.
+Лицензия MIT в `LICENSE` распространяется на оригинальный код Taploom, а не отменяет условия сторонних библиотек. Состав основных компонентов Windows-сборки и ссылки на их условия указаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); тексты LGPLv3/GPLv3 и лицензия Python приложены в `LICENSES/` и включаются в portable ZIP.
 
 ## Безопасность
 
