@@ -9,7 +9,6 @@ is excluded to avoid shipping an unused 20 MiB DLL.
 from pathlib import Path
 
 from PyInstaller.building.datastruct import TOC
-from PyInstaller.utils.hooks import collect_submodules
 
 a = Analysis(
     ["taploom/__main__.py"],
@@ -28,7 +27,6 @@ a = Analysis(
         "pynput.mouse._win32",
         "pynput._util.win32",
         "pynput._util.win32_vks",
-        *collect_submodules("pynput"),
     ],
     hookspath=[],
     hooksconfig={},
