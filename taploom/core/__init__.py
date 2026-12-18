@@ -1,0 +1,1 @@
+"""Application-independent automation logic."""
