@@ -41,6 +41,9 @@ def normalize_hotkey(value: str) -> str:
     modifiers: list[str] = []
     keys: list[str] = []
     for part in parts:
+        # Accept both user input and our canonical pynput representation.
+        if part.startswith("<") and part.endswith(">"):
+            part = part[1:-1]
         if part in _MODIFIERS:
             modifier = _MODIFIERS[part]
             if modifier in modifiers:

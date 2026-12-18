@@ -34,3 +34,9 @@ def test_start_stop_and_emergency_hotkeys_must_differ() -> None:
     )
     with pytest.raises(ValueError):
         validate_hotkey_pair("ctrl+alt+x", "control+alt+x")
+
+
+def test_canonical_pynput_hotkeys_can_be_validated_twice() -> None:
+    first_pass = validate_hotkey_pair("ctrl+alt+space", "ctrl+alt+esc")
+    assert validate_hotkey_pair(*first_pass) == first_pass
+    assert normalize_hotkey(first_pass[0]) == first_pass[0]
