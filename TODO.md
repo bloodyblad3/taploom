@@ -28,7 +28,7 @@
 - [ ] Verify supported key names and modifier combinations against pynput on Windows.
 - [x] Re-check display bounds immediately before every recorded click.
 - [x] Test negative-origin monitors, unplugged monitors, and changed geometry with a fake screen layout.
-- [ ] Document Wayland/X11, macOS Accessibility/Input Monitoring, Windows integrity-level, and remote-desktop constraints.
+- [x] Document Wayland/X11, macOS Accessibility/Input Monitoring, Windows integrity-level, and remote-desktop constraints.
 
 ## 3. Scenarios and local data
 - [x] Version scenario JSON and validate action models.
@@ -44,7 +44,8 @@
 - [x] Provide keyboard focus navigation and translated controls.
 - [x] Support Russian and English and configurable 80–150% UI scaling.
 - [x] Add headless Qt smoke tests for window construction, language changes, scale selection, default-ready state, and orderly close.
-- [x] Add accessible names for action controls and verify tab order/focus visibility.
+- [x] Add accessible names for interactive controls and exercise focusable controls in the offscreen UI tests.
+- [ ] Complete a manual keyboard-only tab-order and focus-visibility pass on Windows.
 - [x] Keep the always-on-top running indicator visible while paused; make sure it never intercepts clicks.
 - [x] Prevent editing click settings while a run is active, or define and test explicit apply-on-next-run behavior.
 - [x] Improve operational feedback for unavailable hotkeys/recorder/input and scenario playback skips.
@@ -57,30 +58,37 @@
 - [x] Include the correct PySide6 Qt platform plugins and pynput Windows hooks in the executable.
 - [x] Add a non-interactive `--smoke-test` mode to validate that the frozen EXE can import Qt, construct the main window, and shut down without starting automation.
 - [x] Add a Windows GitHub Actions build workflow, separate from the cross-platform test matrix.
-- [ ] Build the EXE on a Windows runner (PyInstaller is not a cross-compiler).
-- [ ] Execute the generated EXE smoke test on the Windows runner.
-- [ ] Publish `Taploom.exe`, a portable ZIP, and SHA-256 checksums as workflow artifacts.
+- [x] Build the EXE on a Windows x64 runner (PyInstaller is not a cross-compiler).
+- [x] Execute the generated frozen EXE smoke test on the Windows runner.
+- [x] Publish `Taploom.exe`, a portable ZIP, and SHA-256 checksums as workflow artifacts (30-day retention).
 - [ ] Publish the same files as GitHub Release assets on version tags.
-- [ ] Download the artifact from GitHub Actions and verify archive structure, checksum, and executable metadata.
+- [x] Download the artifact and verify both ZIP integrity checks, embedded SHA-256, and PE AMD64/PE32+ metadata.
 - [ ] Perform a real Windows desktop smoke test before calling the product release-ready.
-- [ ] Document unsigned-build SmartScreen warnings and future code-signing requirement; never instruct users to bypass security controls.
+- [x] Document unsigned-build SmartScreen warnings and future code-signing requirement; never instruct users to bypass security controls.
 
 ## 6. CI, quality, and release hygiene
 - [x] Add a cross-platform Python 3.10–3.12 test matrix.
 - [x] Update GitHub Actions to current supported action majors and remove deprecated Node runtime warnings.
-- [ ] Run Ruff, full pytest suite, and bytecode compilation across all CI matrix jobs.
+- [x] Run Ruff, pytest, and bytecode compilation successfully in all six completed Windows/Ubuntu matrix jobs.
+- [ ] Complete the three queued macOS Python 3.10–3.12 matrix jobs.
 - [x] Add GUI construction tests that use offscreen Qt and fake OS adapters.
-- [ ] Add build and smoke-test jobs for Windows x64.
-- [ ] Verify the repository contains source, tests, docs, license, and build scripts, but no generated EXE/build cache/secrets.
+- [x] Add and pass the Windows x64 build and frozen smoke-test job.
+- [x] Verify the repository contains source, tests, docs, license, and build scripts, but no generated EXE/build cache/secrets.
 - [x] Verify README setup instructions on Windows PowerShell and that Release download instructions are clear.
-- [ ] Verify GitHub default branch and all artifacts point to the tested commit.
-- [ ] Tag a release only after Windows build artifact and smoke test pass.
+- [x] Verify GitHub default branch and the downloaded build artifact both point to tested commit `5cf3eda`.
+- [ ] Tag a GitHub Release after third-party license notices are packaged and all target-platform checks are complete.
 
-## 7. Known risks / deferred work
+## 7. Release prerequisites and deferred work
+- [ ] Add and bundle third-party license notices/text for PySide6/Qt and `pynput`; review LGPLv3 distribution/relinking requirements before a public binary release.
+- [ ] Decide whether the official distribution should be a one-file executable or an onedir package with replaceable shared libraries, based on that license review.
+- [ ] Sign the Windows executable with a publisher certificate when one is available.
+
+## 8. Known risks / deferred work
 - Absolute desktop coordinates can change meaning after monitor rearrangement or DPI changes. The current safe behavior skips points outside the current screen rectangles; per-monitor DPI scaling still requires real-device verification.
 - Global input hooks and synthetic clicks are subject to operating-system permissions and security boundaries. Wayland in particular may restrict global hooks.
 - A currently executing OS-level click cannot be interrupted in the middle of the OS call. Stop is cooperative and takes effect at the next safe boundary.
 - A one-file PyInstaller EXE may trigger reputation/SmartScreen warnings because it is unsigned. Signing is a separate release engineering task requiring a certificate.
+- The current GitHub Actions artifact is a tested build preview, not a version-tagged GitHub Release. Its artifact retention expires on 2027-01-17.
 - The current environment is Linux without PySide6, pynput, PyInstaller, or outbound network access. Real Windows packaging must therefore be performed and validated on a GitHub-hosted Windows runner, not claimed as a local Windows build.
 - Final visual redesign, app icon, signed installer, auto-updates, telemetry, cloud sync, and native OS-specific backends are out of scope for the first portable build.
 
@@ -89,6 +97,14 @@
 ### Existing GitHub CI baseline
 - Commit `e55c0c4`: full 9-job matrix passed (Ubuntu, Windows, macOS × Python 3.10–3.12), each job ran Ruff, pytest (39 tests), and compileall.
 - Commit `5a5a19e`: 8 of 9 jobs completed successfully; the final macOS 3.10 job was cancelled by the runner. The follow-up pass adds transactional hotkey tests and a Qt UI smoke suite.
+
+### Release-hardening CI and Windows artifact (`5cf3eda`, 2026-12-18)
+- CI run `50367360153`: all six completed Windows/Ubuntu jobs passed Ruff, pytest, and compileall. The three macOS jobs (Python 3.10–3.12) remained queued at the last check; the full nine-job matrix is not yet complete.
+- Ubuntu 3.12 reported `66 passed in 1.08s`; the full Qt offscreen UI test module executed on CI.
+- Windows build run `50367360583`: completed successfully. PyInstaller built `Taploom.exe`, ran `--smoke-test`, and uploaded artifact `17256858966`.
+- Executable size: 50,325,695 bytes. SHA-256: `0e20f1406f105334f38f0a492576bd124b668d891d09aa2b80d7cb849783452f`.
+- Downloaded archive and portable ZIP both passed ZIP CRC checks. Embedded EXE digest matched; PE machine is AMD64 (`0x8664`) with PE32+ optional header (`0x20b`).
+- This is a Windows CI/offscreen smoke test. No real keyboard/mouse injection or physical desktop session was tested.
 
 ### This release-hardening pass (local, before GitHub CI)
 - `python -m pytest -ra`: 59 passed, 1 skipped. The skipped module is the Qt UI smoke suite because PySide6 is not installed in this Linux execution environment; the Windows build runner and cross-platform CI install it.
