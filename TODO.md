@@ -7,7 +7,7 @@
 - [x] Confirm the application does not auto-start automation and has no network automation.
 - [x] Confirm core click runner can be tested with a fake input backend.
 - [x] Review scenario/config persistence, hotkey lifecycle, screen geometry, shutdown, accessibility, privacy, and packaging.
-- [ ] Keep a local clone synchronized with the latest GitHub `main` before making release changes.
+- [x] Read and reconcile against the current GitHub `main` head before each remote commit; local GUI testing remains unavailable in this environment.
 
 ## 1. Core execution and safety
 - [x] Validate click interval, button, click type, and repeat bounds.
@@ -75,7 +75,7 @@
 - [x] Add and pass the Windows x64 build and frozen smoke-test job.
 - [x] Verify the repository contains source, tests, docs, license, and build scripts, but no generated EXE/build cache/secrets.
 - [x] Verify README setup instructions on Windows PowerShell and that Release download instructions are clear.
-- [x] Verify GitHub default branch and the downloaded build artifact both point to tested commit `5cf3eda`.
+- [x] Verify `main` contains the tested source from `5cf3eda` plus a documentation-only validation update (`0e0b2a4`); the downloaded build artifact points to tested code commit `5cf3eda`.
 - [ ] Tag a GitHub Release after third-party license notices are packaged and all target-platform checks are complete.
 
 ## 7. Release prerequisites and deferred work
