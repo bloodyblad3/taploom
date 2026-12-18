@@ -20,27 +20,7 @@ Invoke-Checked "Run Ruff" { python -m ruff check . }
 Invoke-Checked "Run tests" { python -m pytest }
 Invoke-Checked "Compile source and tests" { python -m compileall -q taploom tests }
 
-$buildArgs = @(
-    "--clean",
-    "--noconfirm",
-    "--onefile",
-    "--windowed",
-    "--name", "Taploom",
-    "--collect-submodules", "pynput",
-    "--hidden-import", "pynput.keyboard._win32",
-    "--hidden-import", "pynput.mouse._win32",
-    "--hidden-import", "pynput._util.win32",
-    "--add-data", "LICENSE;.",
-    "--add-data", "README.md;.",
-    "--add-data", "THIRD_PARTY_NOTICES.md;.",
-    "--add-data", "LICENSES/LGPL-3.0.txt;licenses",
-    "--add-data", "LICENSES/GPL-3.0.txt;licenses",
-    "--add-data", "LICENSES/Python-3.12-LICENSE.txt;licenses",
-    "--version-file", "scripts/windows_version.txt",
-    "taploom/__main__.py"
-)
-
-python -m PyInstaller @buildArgs
+Invoke-Checked "Build one-file executable with the size-optimized spec" { python -m PyInstaller --clean --noconfirm taploom.spec }
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller build failed with exit code $LASTEXITCODE"
 }

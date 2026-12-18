@@ -133,3 +133,8 @@
 - Replaced the full `PySide6` meta-package with the official `PySide6-Essentials` distribution in runtime and Windows build requirements. The app imports only QtCore, QtGui, and QtWidgets.
 - Added a build-time guard to assert the Addons, Pdf, and WebEngine distributions are absent and the required Qt modules import successfully.
 - The next Windows artifact is the measured comparison; do not claim a size reduction until its exact EXE size and frozen smoke-test result are known.
+
+### Additional size experiment
+- [x] Replace full `PySide6` meta-package with `PySide6-Essentials` and verify only Core/Gui/Widgets are needed.
+- [ ] Test a one-file spec that omits the optional `opengl32sw.dll` software OpenGL renderer; Taploom is a Qt Widgets-only app and does not use OpenGL/Qt Quick. Keep the renderer if native Windows checks fail or compatibility testing shows it is needed.
+- [ ] Compare exact EXE and portable ZIP sizes, then keep only optimizations that pass the frozen smoke test and runtime checks.
