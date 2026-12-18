@@ -38,7 +38,7 @@ from taploom.core.models import (
     ScreenRect,
 )
 from taploom.core.recorder import ClickRecorder
-from taploom.core.runner import ExecutionEngine
+from taploom.core.runner import ExecutionEngine, InputBackend
 from taploom.core.scenarios import ScenarioStore
 from taploom.system.hotkey_manager import GlobalHotkeyManager
 from taploom.system.input_backend import PynputInputBackend, PynputRecorderFactory, ScreenLayout
@@ -91,11 +91,18 @@ class RunningPill(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        config_store: ConfigStore | None = None,
+        scenario_store: ScenarioStore | None = None,
+        input_backend: InputBackend | None = None,
+        hotkey_manager: GlobalHotkeyManager | None = None,
+        recorder_listener_factory: object | None = None,
+    ) -> None:
         super().__init__()
-        self.config_store = ConfigStore()
+        self.config_store = config_store or ConfigStore()
         self.config = self.config_store.load()
-        self.scenario_store = ScenarioStore()
+        self.scenario_store = scenario_store or ScenarioStore()
         self.screen_layout = ScreenLayout()
         self._connected_screen_ids: set[int] = set()
         self._window_bounds = ScreenRect(0, 0, 0, 0)
@@ -108,13 +115,15 @@ class MainWindow(QMainWindow):
         self._loaded_scenario: Scenario | None = None
         self._recorded_actions: tuple[ClickAction, ...] = ()
         self._recorder: ClickRecorder | None = None
-        self._hotkey_manager = GlobalHotkeyManager()
+        self._hotkey_manager = hotkey_manager or GlobalHotkeyManager()
         self._pill = RunningPill()
 
-        try:
-            backend = PynputInputBackend(self.screen_layout)
-        except RuntimeError:
-            backend = _UnavailableBackend()
+        backend = input_backend
+        if backend is None:
+            try:
+                backend = PynputInputBackend(self.screen_layout)
+            except RuntimeError:
+                backend = _UnavailableBackend()
         self.engine = ExecutionEngine(
             backend,
             on_state=lambda state, message: self.bridge.state_changed.emit(state, message),
@@ -122,7 +131,7 @@ class MainWindow(QMainWindow):
         )
         try:
             self._recorder = ClickRecorder(
-                PynputRecorderFactory(),
+                recorder_listener_factory or PynputRecorderFactory(),
                 ignore_point=self._point_inside_window,
             )
         except Exception as exc:
@@ -424,6 +433,15 @@ class MainWindow(QMainWindow):
         self.emergency_hotkey_edit.setAccessibleName(tr(lang, "emergency_hotkey"))
         self.scenario_combo.setAccessibleName(tr(lang, "saved_sequences"))
         self.footer_label.setText(tr(lang, "log_notice"))
+        self.start_button.setAccessibleName(tr(lang, "start"))
+        self.pause_button.setAccessibleName(tr(lang, "pause"))
+        self.stop_button.setAccessibleName(tr(lang, "stop"))
+        self.record_button.setAccessibleName(tr(lang, "record"))
+        self.save_sequence_button.setAccessibleName(tr(lang, "save_sequence"))
+        self.load_button.setAccessibleName(tr(lang, "load"))
+        self.play_button.setAccessibleName(tr(lang, "play"))
+        self.rename_button.setAccessibleName(tr(lang, "rename"))
+        self.delete_button.setAccessibleName(tr(lang, "delete"))
         for label in self.findChildren(QLabel):
             key = label.property("translation_key")
             if key:
@@ -614,15 +632,37 @@ class MainWindow(QMainWindow):
         self.status_dot.setStyleSheet(f"color: {color}; font-size: 20px;")
         run_label = "stop" if state in (RunState.RUNNING, RunState.PAUSED) else "start"
         self.start_button.setText(tr(self.config.language, run_label))
+        self.start_button.setAccessibleName(tr(self.config.language, run_label))
         pause_label = "resume" if state == RunState.PAUSED else "pause"
         self.pause_button.setText(tr(self.config.language, pause_label))
+        self.pause_button.setAccessibleName(tr(self.config.language, pause_label))
         self.pause_button.setEnabled(state in (RunState.RUNNING, RunState.PAUSED))
-        self.stop_button.setEnabled(state in (RunState.RUNNING, RunState.PAUSED))
-        if state == RunState.RUNNING:
+        active = state in (RunState.RUNNING, RunState.PAUSED)
+        self.stop_button.setEnabled(active)
+        for widget in (
+            self.button_combo,
+            self.kind_combo,
+            self.interval_spin,
+            self.repeats_spin,
+            self.infinite_check,
+            self.toggle_hotkey_edit,
+            self.emergency_hotkey_edit,
+            self.record_button,
+            self.save_sequence_button,
+            self.scenario_combo,
+            self.load_button,
+            self.play_button,
+            self.rename_button,
+            self.delete_button,
+        ):
+            widget.setEnabled(not active)
+        if active:
             hotkey = self.toggle_hotkey_edit.text().strip()
             self._pill.show_message(tr(self.config.language, "running_overlay", hotkey=hotkey))
         else:
             self._pill.hide()
+            self._on_scenario_selection_changed(self.scenario_combo.currentIndex())
+            self.save_sequence_button.setEnabled(bool(self._recorded_actions))
         if message:
             self.progress_label.setText(tr(self.config.language, "runner_error"))
         elif state == RunState.COMPLETED and self.engine.skipped_count:
@@ -662,8 +702,15 @@ class MainWindow(QMainWindow):
             self._recorded_actions = actions
             self.record_button.setText(tr(self.config.language, "record"))
             self.save_sequence_button.setEnabled(bool(actions))
-            message_key = "recorded" if actions else "no_clicks"
-            message = tr(self.config.language, message_key, count=len(actions))
+            if self._recorder.limit_reached:
+                message = tr(
+                    self.config.language,
+                    "record_limit_reached",
+                    count=len(actions),
+                )
+            else:
+                message_key = "recorded" if actions else "no_clicks"
+                message = tr(self.config.language, message_key, count=len(actions))
             self.record_hint_label.setText(message)
             return
         if self.engine.is_active:
@@ -683,7 +730,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 tr(self.config.language, "recording_title"),
-                tr(self.config.language, "hotkey_error"),
+                tr(self.config.language, "recording_error"),
             )
 
     def _save_recording(self) -> None:
@@ -729,11 +776,12 @@ class MainWindow(QMainWindow):
         return str(value) if value else None
 
     def _on_scenario_selection_changed(self, _index: int) -> None:
-        available = self._selected_scenario_id() is not None
+        available = self._selected_scenario_id() is not None and not self.engine.is_active
         for widget in (self.load_button, self.play_button, self.rename_button, self.delete_button):
             widget.setEnabled(available)
 
     def _load_selected_scenario(self) -> None:
+        self._loaded_scenario = None
         identifier = self._selected_scenario_id()
         if identifier is None:
             return

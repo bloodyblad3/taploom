@@ -183,22 +183,30 @@ class ExecutionEngine:
             last = now
 
     def pause(self) -> None:
-        if self.state == RunState.RUNNING:
+        with self._lock:
+            if self._state != RunState.RUNNING:
+                return
             self._pause.set()
-            self._wake.set()
-            self._set_state(RunState.PAUSED, None)
+            self._state = RunState.PAUSED
+        self._wake.set()
+        self._on_state(RunState.PAUSED, None)
 
     def resume(self) -> None:
-        if self.state == RunState.PAUSED:
+        with self._lock:
+            if self._state != RunState.PAUSED:
+                return
             self._pause.clear()
-            self._wake.set()
-            self._set_state(RunState.RUNNING, None)
+            self._state = RunState.RUNNING
+        self._wake.set()
+        self._on_state(RunState.RUNNING, None)
 
     def stop(self) -> None:
-        if self.is_active:
+        with self._lock:
+            if self._state not in (RunState.RUNNING, RunState.PAUSED):
+                return
             self._stop.set()
             self._pause.clear()
-            self._wake.set()
+        self._wake.set()
 
     def shutdown(self, timeout: float = 2.0) -> None:
         self.stop()
@@ -215,5 +223,7 @@ class ExecutionEngine:
 
     def _set_state(self, state: RunState, message: str | None) -> None:
         with self._lock:
+            if self._state == state and message is None:
+                return
             self._state = state
         self._on_state(state, message)

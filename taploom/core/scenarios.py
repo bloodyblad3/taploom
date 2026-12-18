@@ -3,24 +3,17 @@
 from __future__ import annotations
 
 import json
-import re
 import uuid
 from pathlib import Path
 
 from taploom.core.models import Scenario
+from taploom.core.paths import atomic_write_private_text, ensure_private_directory, scenario_dir
 
 
 class ScenarioStore:
     def __init__(self, directory: Path | None = None) -> None:
-        self.directory = directory or Path.home() / ".taploom" / "scenarios"
-        self.directory.mkdir(parents=True, exist_ok=True)
-
-    @staticmethod
-    def _slug(name: str) -> str:
-        clean = re.sub(r"[^\w-]+", "-", name.strip(), flags=re.UNICODE).strip("-_")
-        if not clean:
-            raise ValueError("scenario name must contain letters or numbers")
-        return clean[:60]
+        self.directory = directory or scenario_dir()
+        ensure_private_directory(self.directory)
 
     def _path(self, scenario_id: str) -> Path:
         try:
@@ -33,14 +26,26 @@ class ScenarioStore:
         scenario.validate()
         identifier = scenario_id or str(uuid.uuid4())
         path = self._path(identifier)
-        payload = json.dumps(scenario.to_dict(), ensure_ascii=False, indent=2)
-        temporary = path.with_suffix(".json.tmp")
-        temporary.write_text(payload + "\n", encoding="utf-8")
-        temporary.replace(path)
+        normalized = Scenario(
+            name=scenario.name.strip(),
+            actions=scenario.actions,
+            version=scenario.version,
+        )
+        normalized.validate()
+        duplicate = any(
+            existing_id != identifier and name.casefold() == normalized.name.casefold()
+            for existing_id, name in self.list()
+        )
+        if duplicate:
+            raise ValueError("scenario names must be unique")
+        payload = json.dumps(normalized.to_dict(), ensure_ascii=False, indent=2)
+        atomic_write_private_text(path, payload + "\n")
         return identifier
 
     def load(self, scenario_id: str) -> Scenario:
         path = self._path(scenario_id)
+        if path.stat().st_size > 5 * 1024 * 1024:
+            raise ValueError("scenario file exceeds the 5 MiB safety limit")
         data = json.loads(path.read_text(encoding="utf-8"))
         return Scenario.from_dict(data)
 

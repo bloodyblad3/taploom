@@ -120,3 +120,32 @@ def test_backend_failure_moves_runner_to_error_state() -> None:
     assert engine.state == RunState.ERROR
     assert states[-1][1] == "Input operation failed. Check permissions and the log."
     engine.shutdown()
+
+
+def test_stop_while_paused_finishes_without_resuming_or_extra_clicks() -> None:
+    backend = FakeBackend()
+    engine = ExecutionEngine(backend)
+    engine.start_clicking(ClickSettings(interval_ms=100, repeats=100, infinite=True))
+    assert wait_for(lambda: len(backend.clicks) >= 1)
+    engine.pause()
+    assert wait_for(lambda: engine.state == RunState.PAUSED)
+    engine.stop()
+    assert wait_for(lambda: engine.state == RunState.READY)
+    count = len(backend.clicks)
+    time.sleep(0.05)
+    assert len(backend.clicks) == count
+    engine.shutdown()
+
+
+def test_pause_and_stop_after_completion_do_not_reopen_run_state() -> None:
+    backend = FakeBackend()
+    engine = ExecutionEngine(backend)
+    engine.start_clicking(ClickSettings(interval_ms=25, repeats=1))
+    assert wait_for(lambda: engine.state == RunState.COMPLETED)
+
+    engine.pause()
+    engine.stop()
+
+    assert engine.state == RunState.COMPLETED
+    assert len(backend.clicks) == 1
+    engine.shutdown()

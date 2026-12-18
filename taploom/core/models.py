@@ -41,6 +41,8 @@ class ClickSettings:
     click_kind: ClickKind = ClickKind.SINGLE
 
     def validate(self) -> None:
+        if not isinstance(self.infinite, bool):
+            raise ValueError("infinite must be a boolean")
         valid_type = isinstance(self.interval_ms, int) and not isinstance(self.interval_ms, bool)
         if not valid_type or not MIN_INTERVAL_MS <= self.interval_ms <= MAX_INTERVAL_MS:
             raise ValueError(f"interval_ms must be between {MIN_INTERVAL_MS} and {MAX_INTERVAL_MS}")
@@ -77,13 +79,18 @@ class ClickAction:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ClickAction:
-        action = cls(
-            x=data["x"],
-            y=data["y"],
-            button=MouseButton(data.get("button", MouseButton.LEFT.value)),
-            click_kind=ClickKind(data.get("click_kind", ClickKind.SINGLE.value)),
-            delay_ms=data.get("delay_ms", 0),
-        )
+        if not isinstance(data, dict):
+            raise ValueError("scenario action must be an object")
+        try:
+            action = cls(
+                x=data["x"],
+                y=data["y"],
+                button=MouseButton(data.get("button", MouseButton.LEFT.value)),
+                click_kind=ClickKind(data.get("click_kind", ClickKind.SINGLE.value)),
+                delay_ms=data.get("delay_ms", 0),
+            )
+        except KeyError as exc:
+            raise ValueError("scenario action is missing a required field") from exc
         action.validate()
         return action
 

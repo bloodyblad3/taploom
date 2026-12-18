@@ -12,7 +12,9 @@
 - Record mouse-button presses and absolute screen coordinates, then replay asynchronously.
 - Save, load, rename, and delete user scenarios.
 - Clear run state; a separate always-on-top status pill is visible during automation.
-- Russian and English UI, with an adjustable 80%–150% interface scale.
+- Russian (default) and English UI, adjustable 80%–150% scale, and keyboard navigation.
+- Click settings are locked during a run so the active operation remains predictable.
+- Recording is capped at 10,000 actions to prevent an accidentally unbounded recording.
 
 ## Requirements and technology
 
@@ -55,11 +57,18 @@ Hotkeys can be edited in the UI. Use forms such as `ctrl+alt+space`, `ctrl+shift
 
 - The default is a finite run of 10 clicks at 250 ms intervals.
 - Continuous mode requires a separate confirmation each time.
-- The “Taploom is running” indicator stays above other windows and does not intercept mouse clicks.
+- The “Taploom is running” indicator stays above other windows and does not intercept mouse clicks, including while paused.
 - Scenario points are checked against the current screen geometry during playback. Points no longer on an attached screen are skipped; coordinates are never silently remapped.
 - Closing the application stops listeners, recording, and the automation worker.
 - No stealth mode, automation masking, anti-cheat/CAPTCHA/access-control bypass, or network interaction is implemented.
-- Logs are stored in `~/.taploom/logs/taploom.log` (under the user's home directory on Windows too). Only technical error categories are logged; coordinates and scenario contents are never logged.
+- Logs contain only technical error categories; coordinates and scenario contents are never logged. Log size and file count are bounded.
+- Settings and scenarios are stored in standard per-user OS directories, not next to the EXE.
+
+### Data locations
+
+- **Windows:** `%APPDATA%\Taploom\settings.json`; scenarios and logs are under `%LOCALAPPDATA%\Taploom\`.
+- **macOS:** `~/Library/Application Support/Taploom/`.
+- **Linux:** `$XDG_CONFIG_HOME/Taploom/` and `$XDG_DATA_HOME/Taploom/` (defaults: `~/.config/Taploom/` and `~/.local/share/Taploom/`).
 
 ### OS permissions
 
@@ -78,12 +87,22 @@ pytest
 python -m compileall -q taploom tests
 ```
 
-Optional executable packaging with PyInstaller:
+GUI smoke tests run Qt offscreen with fake system adapters. They verify window construction/shutdown, language, scale, and status without moving the real mouse.
 
-```bash
-python -m pip install pyinstaller
-pyinstaller --noconfirm --windowed --name Taploom taploom/app.py
+## Windows EXE build
+
+The Windows executable is built on a Windows runner with PyInstaller (PyInstaller is not a cross-compiler). The build uses pinned versions from `requirements-build.txt`, runs the checks, creates a one-file `dist/Taploom.exe`, and runs its `--smoke-test` without starting automation.
+
+From PowerShell on Windows:
+
+```powershell
+.\scripts\build_windows.ps1
+.\dist\Taploom.exe --smoke-test
 ```
+
+Every update to `main` triggers a Windows EXE workflow artifact retained for 30 days. Tags matching `v*` publish the same verified EXE, portable ZIP, and SHA-256 file as GitHub Release assets. The current build is not signed with a publisher certificate, so Windows SmartScreen may warn that the publisher is unknown. Do not disable OS security protections to run an unsigned binary.
+
+[Windows build workflow](.github/workflows/build-windows.yml) · [GitHub Actions](../../actions)
 
 ## Project layout
 

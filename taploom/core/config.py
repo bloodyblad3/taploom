@@ -9,11 +9,12 @@ from typing import Any
 
 from taploom.core.hotkeys import validate_hotkey_pair
 from taploom.core.models import ClickKind, ClickSettings, MouseButton
+from taploom.core.paths import atomic_write_private_text, config_dir
 
 
 @dataclass(frozen=True, slots=True)
 class AppConfig:
-    language: str = "en"
+    language: str = "ru"
     zoom_percent: int = 100
     interval_ms: int = 250
     repeats: int = 10
@@ -29,6 +30,8 @@ class AppConfig:
         valid_zoom = isinstance(self.zoom_percent, int) and not isinstance(self.zoom_percent, bool)
         if not valid_zoom or self.zoom_percent not in (80, 90, 100, 110, 125, 150):
             raise ValueError("unsupported interface scale")
+        if not isinstance(self.infinite, bool):
+            raise ValueError("infinite must be a boolean")
         ClickSettings(
             interval_ms=self.interval_ms,
             repeats=self.repeats,
@@ -47,12 +50,14 @@ class AppConfig:
 
 class ConfigStore:
     def __init__(self, path: Path | None = None) -> None:
-        self.path = path or Path.home() / ".taploom" / "settings.json"
+        self.path = path or config_dir() / "settings.json"
 
     def load(self) -> AppConfig:
         if not self.path.exists():
             return AppConfig()
         try:
+            if self.path.stat().st_size > 64 * 1024:
+                return AppConfig()
             config = AppConfig.from_dict(json.loads(self.path.read_text(encoding="utf-8")))
             return config
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -60,8 +65,5 @@ class ConfigStore:
 
     def save(self, config: AppConfig) -> None:
         config.validate()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temp = self.path.with_suffix(".json.tmp")
         serialized = json.dumps(asdict(config), ensure_ascii=False, indent=2) + "\n"
-        temp.write_text(serialized, encoding="utf-8")
-        temp.replace(self.path)
+        atomic_write_private_text(self.path, serialized)

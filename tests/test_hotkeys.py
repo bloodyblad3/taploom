@@ -12,15 +12,7 @@ def test_normalizes_common_hotkey_syntax() -> None:
 
 @pytest.mark.parametrize(
     "value",
-    [
-        "",
-        "ctrl++a",
-        "ctrl+alt",
-        "ctrl+a+b",
-        "ctrl+ctrl+x",
-        "ctrl+bad key",
-        "ctrl+alt+nonexistent",
-    ],
+    ["", "ctrl++a", "ctrl+alt", "ctrl+a+b", "ctrl+ctrl+x", "ctrl+bad key", "ctrl+alt+nonexistent"],
 )
 def test_rejects_ambiguous_hotkeys(value: str) -> None:
     with pytest.raises(ValueError):

@@ -31,3 +31,16 @@ def test_config_rejects_unsupported_zoom(tmp_path) -> None:
         AppConfig(zoom_percent=200).validate()
     with pytest.raises(ValueError):
         AppConfig(zoom_percent=True).validate()
+
+
+def test_config_rejects_non_boolean_infinite_mode() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        AppConfig(infinite=1).validate()
+
+
+def test_config_store_ignores_oversized_settings_file(tmp_path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_bytes(b" " * (64 * 1024 + 1))
+    assert ConfigStore(path).load() == AppConfig()

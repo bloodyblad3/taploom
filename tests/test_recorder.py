@@ -43,3 +43,56 @@ def test_recorder_captures_supported_presses_and_ignores_app_surface(monkeypatch
     assert (actions[0].x, actions[0].y, actions[0].delay_ms) == (20, 30, 0)
     assert (actions[1].x, actions[1].y, actions[1].delay_ms) == (40, 50, 250)
     assert factory.listener.stopped
+
+
+def test_recorder_ignores_further_clicks_after_scenario_limit(monkeypatch) -> None:
+    monkeypatch.setattr("taploom.core.recorder.MAX_SCENARIO_STEPS", 2)
+    factory = ListenerFactory()
+    recorder = ClickRecorder(factory)
+    recorder.start()
+    callback = factory.listener.callback
+    left = type("Button", (), {"name": "left"})()
+    assert callback(1, 2, left, True) is None
+    assert callback(3, 4, left, True) is None
+    assert callback(5, 6, left, True) is None
+    assert recorder.is_recording
+    assert recorder.limit_reached
+    assert len(recorder.stop()) == 2
+    assert not recorder.is_recording
+
+
+def test_stop_waits_for_an_inflight_callback_before_returning_snapshot() -> None:
+    import threading
+
+    callback_entered = threading.Event()
+    continue_callback = threading.Event()
+    factory = ListenerFactory()
+    recorder = ClickRecorder(
+        factory,
+        ignore_point=lambda _x, _y: (
+            callback_entered.set(),
+            continue_callback.wait(timeout=2),
+            False,
+        )[-1],
+    )
+    recorder.start()
+    left = type("Button", (), {"name": "left"})()
+    callback_thread = threading.Thread(
+        target=factory.listener.callback,
+        args=(10, 20, left, True),
+    )
+    callback_thread.start()
+    assert callback_entered.wait(timeout=1)
+
+    result: list[tuple] = []
+    stop_thread = threading.Thread(target=lambda: result.append(recorder.stop()))
+    stop_thread.start()
+    continue_callback.set()
+    callback_thread.join(timeout=1)
+    stop_thread.join(timeout=1)
+
+    assert not callback_thread.is_alive()
+    assert not stop_thread.is_alive()
+    assert len(result) == 1
+    assert len(result[0]) == 1
+    assert recorder.stop() == result[0]

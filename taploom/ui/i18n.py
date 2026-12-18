@@ -33,7 +33,7 @@ TEXT = {
         "emergency_hotkey": "Emergency stop",
         "hotkey_hint": (
             "Use combinations such as ctrl+alt+space. "
-            "Changes apply after restart of the listeners."
+            "Changes are applied immediately when the new keys can be registered."
         ),
         "sequence": "Click sequence",
         "record": "Record clicks",
@@ -53,6 +53,7 @@ TEXT = {
         "recording": "Recording clicks — finish recording to stop",
         "recorded": "Recorded {count} clicks",
         "no_clicks": "No clicks were recorded.",
+        "record_limit_reached": "Recording reached the safety limit of {count} clicks.",
         "save_name_prompt": "Name this sequence:",
         "rename_prompt": "New sequence name:",
         "delete_confirm": "Delete this saved sequence? This cannot be undone.",
@@ -64,6 +65,9 @@ TEXT = {
         "hotkey_error": (
             "Could not register global hotkeys. "
             "Check accessibility permissions and key names."
+        ),
+        "recording_error": (
+            "Could not start mouse recording. Check OS input permissions and try again."
         ),
         "scenario_error": "Could not load or save this sequence.",
         "runner_error": "Automation failed. Check system permissions and the log file.",
@@ -118,7 +122,7 @@ TEXT = {
         "emergency_hotkey": "Аварийная остановка",
         "hotkey_hint": (
             "Используй сочетания, например ctrl+alt+space. "
-            "Изменения применяются после перезапуска обработчиков."
+            "Новые сочетания применяются сразу после успешной регистрации."
         ),
         "sequence": "Последовательность кликов",
         "record": "Записать клики",
@@ -138,6 +142,7 @@ TEXT = {
         "recording": "Идёт запись кликов — нажми «Завершить запись»",
         "recorded": "Записано кликов: {count}",
         "no_clicks": "Клики не были записаны.",
+        "record_limit_reached": "Достигнут безопасный лимит записи: {count} кликов.",
         "save_name_prompt": "Название последовательности:",
         "rename_prompt": "Новое название:",
         "delete_confirm": "Удалить сохранённый сценарий? Это действие нельзя отменить.",
@@ -149,6 +154,9 @@ TEXT = {
         "hotkey_error": (
             "Не удалось зарегистрировать глобальные клавиши. "
             "Проверь разрешения и названия клавиш."
+        ),
+        "recording_error": (
+            "Не удалось начать запись мыши. Проверь системные разрешения и попробуй снова."
         ),
         "scenario_error": "Не удалось загрузить или сохранить сценарий.",
         "runner_error": "Ошибка автоматизации. Проверь системные разрешения и журнал.",

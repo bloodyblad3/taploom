@@ -71,3 +71,44 @@ def test_store_rejects_unknown_schema_version(tmp_path) -> None:
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError):
         store.load(identifier)
+
+
+def test_store_rejects_oversized_scenario_file(tmp_path) -> None:
+    store = ScenarioStore(tmp_path)
+    identifier = store.save(make_scenario())
+    path = tmp_path / f"{identifier}.json"
+    path.write_bytes(b" " * (5 * 1024 * 1024 + 1))
+    with pytest.raises(ValueError, match="5 MiB"):
+        store.load(identifier)
+
+
+def test_store_rejects_duplicate_names_case_insensitively(tmp_path) -> None:
+    store = ScenarioStore(tmp_path)
+    first_id = store.save(make_scenario("Daily flow"))
+    with pytest.raises(ValueError, match="unique"):
+        store.save(make_scenario("daily FLOW"))
+    assert store.load(first_id).name == "Daily flow"
+
+
+def test_rename_to_duplicate_name_keeps_original_scenario(tmp_path) -> None:
+    store = ScenarioStore(tmp_path)
+    first_id = store.save(make_scenario("First"))
+    second_id = store.save(make_scenario("Second"))
+    with pytest.raises(ValueError, match="unique"):
+        store.rename(second_id, "First")
+    assert store.load(second_id).name == "Second"
+    assert store.load(first_id).name == "First"
+
+
+def test_store_rejects_action_entries_that_are_not_objects(tmp_path) -> None:
+    store = ScenarioStore(tmp_path)
+    identifier = store.save(make_scenario())
+    path = tmp_path / f"{identifier}.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["actions"][0] = None
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="action must be an object"):
+        store.load(identifier)
+
+    assert store.list() == []
