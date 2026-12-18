@@ -183,3 +183,17 @@ def test_scenario_actions_remain_disabled_without_selection_after_run(tmp_path) 
     assert not window.save_sequence_button.isEnabled()
     window.close()
     app.processEvents()
+
+
+def test_repeat_count_remains_disabled_in_infinite_mode_after_run(tmp_path) -> None:
+    app, window, _backend, _hotkeys = build_window(tmp_path)
+    window.infinite_check.setChecked(True)
+    assert not window.repeats_spin.isEnabled()
+
+    window._apply_status(RunState.RUNNING, None)
+    window._apply_status(RunState.COMPLETED, None)
+
+    assert window.infinite_check.isChecked()
+    assert not window.repeats_spin.isEnabled()
+    window.close()
+    app.processEvents()

@@ -656,6 +656,7 @@ class MainWindow(QMainWindow):
             self.delete_button,
         ):
             widget.setEnabled(not active)
+        self.repeats_spin.setEnabled(not active and not self.infinite_check.isChecked())
         if active:
             hotkey = self.toggle_hotkey_edit.text().strip()
             self._pill.show_message(tr(self.config.language, "running_overlay", hotkey=hotkey))
