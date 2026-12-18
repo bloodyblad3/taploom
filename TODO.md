@@ -75,7 +75,7 @@
 - [x] Add and pass the Windows x64 build and frozen smoke-test job.
 - [x] Verify the repository contains source, tests, docs, license, and build scripts, but no generated EXE/build cache/secrets.
 - [x] Verify README setup instructions on Windows PowerShell and that Release download instructions are clear.
-- [x] Verify the Windows build artifact and current `main` both point to `88b9a16`.
+- [x] Verify the Windows build artifact and current application code point to tested commit `f34cab3` (the later `TODO.md` update is documentation-only).
 - [ ] Tag a GitHub Release after third-party license notices are packaged and all target-platform checks are complete.
 
 ## 7. Release prerequisites and deferred work
@@ -99,7 +99,14 @@
 - Commit `e55c0c4`: full 9-job matrix passed (Ubuntu, Windows, macOS × Python 3.10–3.12), each job ran Ruff, pytest (39 tests), and compileall.
 - Commit `5a5a19e`: 8 of 9 jobs completed successfully; the final macOS 3.10 job was cancelled by the runner. The follow-up pass adds transactional hotkey tests and a Qt UI smoke suite.
 
-### Release-hardening CI and Windows artifact (`88b9a16`, 2026-12-18)
+### Release-hardening CI and Windows artifact (`f34cab3`, 2026-12-18)
+- CI run `50370191355`: completed successfully; all six Windows/Ubuntu combinations (Python 3.10–3.12) passed Ruff, pytest, and compileall. The optional macOS job was skipped on push by design.
+- Windows build run `50370191334`: successful. PyInstaller built the one-file EXE, the frozen EXE `--smoke-test` passed, and artifact `17258149941` was uploaded and downloaded.
+- Downloaded artifact SHA-256: `d63f7d4811331fde5cf8c5f6494cf1cfd3d56cc2f16425e2f61a68cf03051966` (workflow artifact ZIP).
+- EXE size: 50,345,988 bytes. SHA-256: `7c7a35730b1b836ac2731b05282bec28080032ce13ced414a27fa19016a6da3a`.
+- Portable ZIP size: 50,031,677 bytes. SHA-256: `3aeaa40edf67dbe9d5f97d2caba1b0bc16794d9bb4ba359d4e81c389502953b0`.
+- Both ZIP layers passed CRC checks. The portable ZIP includes EXE, README, MIT license, third-party notices, LGPLv3/GPLv3/Python license texts, and SHA-256. The executable is PE32+ AMD64. Artifact retention expires 2027-01-17.
+- No real mouse/keyboard injection or physical desktop session was tested.
 - Windows build run `50369304306`: successful. The pinned build ran Ruff, pytest, compileall, PyInstaller, and the frozen EXE `--smoke-test`; artifact `17259466263` was downloaded and inspected.
 - CI run `50369304212`: all six automatic Windows/Ubuntu jobs passed; Ubuntu 3.12 reported `66 passed in 1.37s`, with Ruff and compileall successful. The three macOS jobs were queued, so the workflow now runs those only on manual `workflow_dispatch`.
 - EXE size: 50,345,098 bytes. SHA-256: `d63b0b90c3fd33d5f52cfc3f0b4558802bf63344c715aad200d71ced6b51a0f2`.
