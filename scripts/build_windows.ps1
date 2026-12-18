@@ -15,6 +15,7 @@ function Invoke-Checked {
 $root = (Get-Location).Path
 Invoke-Checked "Install pinned build dependencies" { python -m pip install -r requirements-build.txt }
 Invoke-Checked "Install Taploom package" { python -m pip install --no-deps . }
+Invoke-Checked "Verify minimal Qt runtime" { python -c "import importlib.metadata as m; names={d.metadata.get('Name', '').lower() for d in m.distributions()}; assert 'pyside6-essentials' in names; assert 'pyside6-addons' not in names and 'pyside6-pdf' not in names and 'pyside6-webengine' not in names; from PySide6.QtCore import QTimer; from PySide6.QtGui import QGuiApplication; from PySide6.QtWidgets import QApplication; print('PySide6-Essentials: Core, Gui, Widgets OK')" }
 Invoke-Checked "Run Ruff" { python -m ruff check . }
 Invoke-Checked "Run tests" { python -m pytest }
 Invoke-Checked "Compile source and tests" { python -m compileall -q taploom tests }

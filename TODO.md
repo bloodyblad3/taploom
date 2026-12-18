@@ -129,3 +129,7 @@
 - `git diff --check`: passed.
 - The workflow is configured to run the real frozen Windows EXE with `--smoke-test`, package a portable ZIP, and publish SHA-256. This still needs a successful hosted Windows run before the executable can be called verified.
 - Real mouse/keyboard hooks, accessibility permissions, mixed-DPI multi-monitor behavior, and a manual Windows desktop session remain hardware/OS checks.
+### Size optimization experiment — PySide6-Essentials
+- Replaced the full `PySide6` meta-package with the official `PySide6-Essentials` distribution in runtime and Windows build requirements. The app imports only QtCore, QtGui, and QtWidgets.
+- Added a build-time guard to assert the Addons, Pdf, and WebEngine distributions are absent and the required Qt modules import successfully.
+- The next Windows artifact is the measured comparison; do not claim a size reduction until its exact EXE size and frozen smoke-test result are known.

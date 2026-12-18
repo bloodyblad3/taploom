@@ -1,5 +1,5 @@
 # Reproducible Windows x64 one-file build (Python 3.12).
-PySide6==6.12.1
+PySide6-Essentials==6.12.1
 pynput==1.8.2
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
