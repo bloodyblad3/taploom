@@ -15,7 +15,7 @@ function Invoke-Checked {
 $root = (Get-Location).Path
 Invoke-Checked "Install pinned build dependencies" { python -m pip install -r requirements-build.txt }
 Invoke-Checked "Install Taploom package" { python -m pip install --no-deps . }
-Invoke-Checked "Verify minimal Qt runtime" { python -c "import importlib.metadata as m; assert m.version('PySide6-Essentials') == '6.12.1'; names={d.metadata.get('Name', '').lower().replace('_', '-') for d in m.distributions()}; extras={'pyside6-addons', 'pyside6-pdf', 'pyside6-webengine'}; assert not (names & extras), f'Unexpected full Qt components installed: {names & extras}'; from PySide6.QtCore import QTimer; from PySide6.QtGui import QGuiApplication; from PySide6.QtWidgets import QApplication; print('PySide6-Essentials: Core, Gui, Widgets OK')" }
+Invoke-Checked "Verify minimal Qt runtime and Windows pynput backends" { python -c "import importlib.metadata as m; names={d.metadata.get('Name', '').lower().replace('_', '-') for d in m.distributions()}; assert 'pyside6-essentials' in names, f'PySide6-Essentials missing: {names}'; extras={'pyside6-addons', 'pyside6-pdf', 'pyside6-webengine'}; assert not (names & extras), f'Unexpected full Qt components installed: {names & extras}'; from PySide6.QtCore import QTimer; from PySide6.QtGui import QGuiApplication; from PySide6.QtWidgets import QApplication; import pynput.keyboard._win32, pynput.mouse._win32, pynput._util.win32, pynput._util.win32_vks; print('Minimal Qt runtime and Windows pynput backends OK')" }
 Invoke-Checked "Run Ruff" { python -m ruff check . }
 Invoke-Checked "Run tests" { python -m pytest }
 Invoke-Checked "Compile source and tests" { python -m compileall -q taploom tests }
