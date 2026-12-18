@@ -69,13 +69,13 @@
 ## 6. CI, quality, and release hygiene
 - [x] Add a cross-platform Python 3.10–3.12 test matrix.
 - [x] Update GitHub Actions to current supported action majors and remove deprecated Node runtime warnings.
-- [x] Run Ruff, pytest, and bytecode compilation successfully in all six completed Windows/Ubuntu matrix jobs.
-- [ ] Complete the three queued macOS Python 3.10–3.12 matrix jobs.
+- [x] Run Ruff, pytest, and bytecode compilation successfully in all six automatic Windows/Ubuntu matrix jobs.
+- [ ] Dispatch the optional macOS Python 3.10–3.12 matrix when macOS hosted runners are available; it is intentionally skipped on ordinary pushes to prevent a permanently queued required check.
 - [x] Add GUI construction tests that use offscreen Qt and fake OS adapters.
 - [x] Add and pass the Windows x64 build and frozen smoke-test job.
 - [x] Verify the repository contains source, tests, docs, license, and build scripts, but no generated EXE/build cache/secrets.
 - [x] Verify README setup instructions on Windows PowerShell and that Release download instructions are clear.
-- [x] Verify `main` contains the tested source from `5cf3eda` plus a documentation-only validation update (`0e0b2a4`); the downloaded build artifact points to tested code commit `5cf3eda`.
+- [x] Verify the Windows build artifact and current `main` both point to `88b9a16`.
 - [ ] Tag a GitHub Release after third-party license notices are packaged and all target-platform checks are complete.
 
 ## 7. Release prerequisites and deferred work
@@ -98,6 +98,15 @@
 ### Existing GitHub CI baseline
 - Commit `e55c0c4`: full 9-job matrix passed (Ubuntu, Windows, macOS × Python 3.10–3.12), each job ran Ruff, pytest (39 tests), and compileall.
 - Commit `5a5a19e`: 8 of 9 jobs completed successfully; the final macOS 3.10 job was cancelled by the runner. The follow-up pass adds transactional hotkey tests and a Qt UI smoke suite.
+
+### Release-hardening CI and Windows artifact (`88b9a16`, 2026-12-18)
+- Windows build run `50369304306`: successful. The pinned build ran Ruff, pytest, compileall, PyInstaller, and the frozen EXE `--smoke-test`; artifact `17259466263` was downloaded and inspected.
+- CI run `50369304212`: all six automatic Windows/Ubuntu jobs passed; Ubuntu 3.12 reported `66 passed in 1.37s`, with Ruff and compileall successful. The three macOS jobs were queued, so the workflow now runs those only on manual `workflow_dispatch`.
+- EXE size: 50,345,098 bytes. SHA-256: `d63b0b90c3fd33d5f52cfc3f0b4558802bf63344c715aad200d71ced6b51a0f2`.
+- Portable ZIP size: 50,031,133 bytes. SHA-256: `8aa3a9dca83f35f0bdcf60f1fb89acc41f282587b8142fb77ab1cb68e0cbe328`.
+- Both ZIP layers passed CRC checks. The portable ZIP contains README, MIT project license, third-party notices, LGPLv3/GPLv3/Python license texts, EXE, and its checksum. The EXE digest matched `SHA256SUMS.txt`; PE metadata is AMD64/PE32+.
+- Artifact retention expires 2027-01-17. The repository `main` head at the time of this validation is `88b9a1695ba33b4e20a4adf75de4ea93dacb5618`.
+- The Windows check is an offscreen/fake-adapter smoke test. No real mouse/keyboard injection or physical desktop session was tested.
 
 ### Release-hardening CI and Windows artifact (`5cf3eda`, 2026-12-18)
 - CI run `50367360153`: all six completed Windows/Ubuntu jobs passed Ruff, pytest, and compileall. The three macOS jobs (Python 3.10–3.12) remained queued at the last check; the full nine-job matrix is not yet complete.

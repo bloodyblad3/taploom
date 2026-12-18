@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   test:
+    # Keep regular push checks unblocked when hosted macOS runners are queued.
+    # The complete 3-OS matrix remains available through workflow_dispatch.
+    if: ${{ matrix.os != 'macos-latest' || github.event_name == 'workflow_dispatch' }}
     strategy:
       fail-fast: false
       matrix:
