@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import sys
@@ -61,6 +62,16 @@ def configure_logging() -> None:
 
 def _run_frozen_smoke_test(app: QApplication) -> int:
     """Construct and close the real UI with fake OS adapters and temporary storage."""
+    if getattr(sys, "frozen", False) and sys.platform == "win32":
+        # pynput loads its platform backend dynamically; verify these imports
+        # without starting any global keyboard or mouse hooks.
+        for module_name in (
+            "pynput.keyboard._win32",
+            "pynput.mouse._win32",
+            "pynput._util.win32",
+            "pynput._util.win32_vks",
+        ):
+            importlib.import_module(module_name)
     with tempfile.TemporaryDirectory(prefix="taploom-smoke-") as temp:
         root = Path(temp)
         window = MainWindow(
