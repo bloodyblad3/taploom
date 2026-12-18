@@ -70,7 +70,7 @@
 - [x] Add a cross-platform Python 3.10–3.12 test matrix.
 - [x] Update GitHub Actions to current supported action majors and remove deprecated Node runtime warnings.
 - [x] Run Ruff, pytest, and bytecode compilation successfully in all six automatic Windows/Ubuntu matrix jobs.
-- [ ] Dispatch the optional macOS Python 3.10–3.12 matrix when macOS hosted runners are available; it is intentionally skipped on ordinary pushes to prevent a permanently queued required check.
+- [ ] Run the separate macOS Python 3.10–3.12 job through `workflow_dispatch`; it is intentionally manual because hosted macOS runners remain queued on regular pushes.
 - [x] Add GUI construction tests that use offscreen Qt and fake OS adapters.
 - [x] Add and pass the Windows x64 build and frozen smoke-test job.
 - [x] Verify the repository contains source, tests, docs, license, and build scripts, but no generated EXE/build cache/secrets.
