@@ -16,6 +16,7 @@ if build_mode not in {"onefile", "onedir"}:
     raise ValueError(f"Unsupported TAPLOOM_BUILD_MODE: {build_mode}")
 
 minimal_qt = os.environ.get("TAPLOOM_EXPERIMENT_MINIMAL_QT") == "1"
+minimal_plugins = os.environ.get("TAPLOOM_EXPERIMENT_MINIMAL_PLUGINS") == "1"
 build_variant = os.environ.get(
     "TAPLOOM_BUILD_VARIANT",
     f"{build_mode}-{'minimal-qt' if minimal_qt else 'full'}",
@@ -101,6 +102,40 @@ if removed_items:
 else:
     print("Taploom experimental minimal Qt: disabled; no optional Qt files removed")
 
+if minimal_plugins:
+    # These are not used by Taploom's current Qt Widgets UI.
+    # Keep qwindows.dll for the real Windows desktop and qoffscreen.dll for smoke tests.
+    optional_plugin_paths = {
+        "pyside6/plugins/platforms/qdirect2d.dll",
+        "pyside6/plugins/platforms/qminimal.dll",
+        "pyside6/plugins/generic/qtuiotouchplugin.dll",
+        "pyside6/plugins/iconengines/qsvgicon.dll",
+        "pyside6/plugins/imageformats/qgif.dll",
+        "pyside6/plugins/imageformats/qicns.dll",
+        "pyside6/plugins/imageformats/qico.dll",
+        "pyside6/plugins/imageformats/qjpeg.dll",
+        "pyside6/plugins/imageformats/qsvg.dll",
+        "pyside6/plugins/imageformats/qtga.dll",
+        "pyside6/plugins/imageformats/qtiff.dll",
+        "pyside6/plugins/imageformats/qwbmp.dll",
+        "pyside6/plugins/imageformats/qwebp.dll",
+        "pyside6/plugins/styles/qmodernwindowsstyle.dll",
+        "pyside6/qt6svg.dll",
+    }
+    kept_binaries = []
+    for entry in a.binaries:
+        name, source, _typecode = entry
+        normalized_name = name.replace("\\", "/").casefold()
+        if normalized_name in optional_plugin_paths:
+            try:
+                size = Path(source).stat().st_size
+            except OSError:
+                size = 0
+            removed_items.append((name, size))
+        else:
+            kept_binaries.append(entry)
+    a.binaries = TOC(kept_binaries)
+
 excluded_binaries = {"opengl32sw.dll"}
 before_count = len(a.binaries)
 a.binaries = TOC(
@@ -117,6 +152,7 @@ def write_bundle_report() -> None:
         "Taploom PyInstaller bundle analysis",
         f"Build mode: {build_mode}",
         f"Experimental minimal Qt: {minimal_qt}",
+        f"Experimental minimal plugins: {minimal_plugins}",
         f"Build variant: {build_variant}",
         "",
     ]

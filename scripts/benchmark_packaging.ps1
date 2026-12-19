@@ -111,6 +111,9 @@ if ($LASTEXITCODE -ne 0) { throw "Minimal-Qt one-file frozen smoke test failed w
 & $minimalQtOneFileExe --native-ui-smoke-test
 if ($LASTEXITCODE -ne 0) { throw "Minimal-Qt one-file native Windows UI smoke test failed with exit code $LASTEXITCODE" }
 
+$minimalQtOneFileArtifact = Join-Path $root "dist/Taploom-Minimal-Qt-Experiment.exe"
+Copy-Item $minimalQtOneFileExe $minimalQtOneFileArtifact -Force
+
 $upxStatus = "not attempted"
 $upxVersion = $null
 $upxCandidate = Join-Path $root "dist/Taploom-UPX-Experiment.exe"
@@ -226,12 +229,21 @@ $report = [PSCustomObject]@{
 $reportPath = Join-Path $root "dist/performance-results.json"
 $report | ConvertTo-Json -Depth 6 | Set-Content -Path $reportPath -Encoding utf8
 
-$checksumLines = @()
-$checksumTargets = @($fastZip, $minimalZip, $oneFileExe, $minimalQtOneFileExe)
-if (Test-Path $upxCandidate) { $checksumTargets += $upxCandidate }
-foreach ($target in $checksumTargets) {
-    $hash = (Get-FileHash -Path $target -Algorithm SHA256).Hash.ToLowerInvariant()
-    $checksumLines += "$hash  $([System.IO.Path]::GetFileName($target))"
+$checksumTargets = @(
+    [PSCustomObject]@{ Path = $fastZip; Label = "Taploom-Windows-x64-Fast-Start.zip" },
+    [PSCustomObject]@{ Path = $minimalZip; Label = "Taploom-Windows-x64-Minimal-Qt-Experiment.zip" },
+    [PSCustomObject]@{ Path = $oneFileExe; Label = "Taploom-Full-OneFile.exe" },
+    [PSCustomObject]@{ Path = $minimalQtOneFileArtifact; Label = "Taploom-Minimal-Qt-Experiment.exe" }
+)
+if (Test-Path $upxCandidate) {
+    $checksumTargets += [PSCustomObject]@{
+        Path = $upxCandidate
+        Label = "Taploom-UPX-Experiment.exe"
+    }
+}
+$checksumLines = foreach ($target in $checksumTargets) {
+    $hash = (Get-FileHash -Path $target.Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $($target.Label)"
 }
 $checksumLines | Set-Content -Path (Join-Path $root "dist/EXPERIMENT-SHA256SUMS.txt") -Encoding ascii
 

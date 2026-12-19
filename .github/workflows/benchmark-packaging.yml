@@ -3,6 +3,12 @@ name: Packaging benchmark
 on:
   push:
     branches: [main]
+    paths:
+      - "taploom/app.py"
+      - "taploom.spec"
+      - "scripts/benchmark_packaging.ps1"
+      - ".github/workflows/benchmark-packaging.yml"
+      - "requirements-build.txt"
   workflow_dispatch:
 
 permissions:

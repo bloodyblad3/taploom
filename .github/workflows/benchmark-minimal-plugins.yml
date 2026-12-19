@@ -1,0 +1,50 @@
+name: Minimal Qt plugin benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "taploom/**"
+      - "taploom.spec"
+      - "scripts/benchmark_minimal_plugins.ps1"
+      - ".github/workflows/benchmark-minimal-plugins.yml"
+      - "requirements-build.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Verify unused Qt plugin exclusions
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - name: Build and test plugin-pruned candidates
+        shell: pwsh
+        run: ./scripts/benchmark_minimal_plugins.ps1
+      - name: Upload plugin benchmark results
+        uses: actions/upload-artifact@v7
+        with:
+          name: Taploom-Minimal-Qt-Plugin-Benchmark
+          path: |
+            dist/Taploom-Windows-x64-Minimal-Qt-Baseline.zip
+            dist/Taploom-Windows-x64-Minimal-Qt-Plugins-Experiment.zip
+            dist/Taploom-Minimal-Qt-Plugins-Experiment.exe
+            dist/Taploom-Windows-x64-Minimal-Qt-Plugins-UPX-Experiment.zip
+            dist/minimal-plugin-results.json
+            dist/MINIMAL-PLUGIN-SHA256SUMS.txt
+            build/bundle-analysis-*.txt
+          if-no-files-found: error
+          retention-days: 30
