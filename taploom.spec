@@ -1,8 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 """Taploom Windows build.
 
-Set TAPLOOM_BUILD_MODE=onedir to create a standalone folder build for
-startup benchmarking. The default remains the distributable one-file EXE.
+Set TAPLOOM_BUILD_MODE=onedir to create a standalone folder build.
+Set TAPLOOM_EXPERIMENT_MINIMAL_QT=1 to test a smaller Qt-only dependency set.
+The default remains the normal one-file executable.
 """
 
 import os
@@ -13,6 +14,8 @@ from PyInstaller.building.datastruct import TOC
 build_mode = os.environ.get("TAPLOOM_BUILD_MODE", "onefile").casefold()
 if build_mode not in {"onefile", "onedir"}:
     raise ValueError(f"Unsupported TAPLOOM_BUILD_MODE: {build_mode}")
+
+minimal_qt = os.environ.get("TAPLOOM_EXPERIMENT_MINIMAL_QT") == "1"
 
 a = Analysis(
     ["taploom/__main__.py"],
@@ -40,6 +43,60 @@ a = Analysis(
     optimize=0,
 )
 
+removed_items = []
+if minimal_qt:
+    optional_binary_names = {
+        "qt6network.dll",
+        "qtnetwork.pyd",
+        "qopensslbackend.dll",
+        "qschannelbackend.dll",
+        "qcertonlybackend.dll",
+        "qnetworklistmanager.dll",
+        "libcrypto-3-x64.dll",
+        "libssl-3-x64.dll",
+    }
+
+    kept_binaries = []
+    for entry in a.binaries:
+        name, source, _typecode = entry
+        basename = Path(name.replace("\\", "/")).name.casefold()
+        if basename in optional_binary_names:
+            try:
+                size = Path(source).stat().st_size
+            except OSError:
+                size = 0
+            removed_items.append((name, size))
+        else:
+            kept_binaries.append(entry)
+    a.binaries = TOC(kept_binaries)
+
+    kept_data = []
+    for entry in a.datas:
+        name, source, _typecode = entry
+        normalized_name = name.replace("\\", "/").casefold()
+        basename = Path(normalized_name).name
+        if normalized_name.startswith("pyside6/translations/") and basename.endswith(".qm"):
+            if not basename.endswith("_ru.qm"):
+                try:
+                    size = Path(source).stat().st_size
+                except OSError:
+                    size = 0
+                removed_items.append((name, size))
+                continue
+        kept_data.append(entry)
+    a.datas = TOC(kept_data)
+
+if removed_items:
+    removed_bytes = sum(size for _name, size in removed_items)
+    print(
+        "Taploom experimental minimal Qt: removed "
+        f"{len(removed_items)} files ({removed_bytes:,} source bytes)"
+    )
+    for name, size in sorted(removed_items, key=lambda item: item[1], reverse=True):
+        print(f"  removed {size:>12,} bytes: {name}")
+else:
+    print("Taploom experimental minimal Qt: disabled; no optional Qt files removed")
+
 excluded_binaries = {"opengl32sw.dll"}
 before_count = len(a.binaries)
 a.binaries = TOC(
@@ -55,6 +112,7 @@ def write_bundle_report() -> None:
     lines = [
         "Taploom PyInstaller bundle analysis",
         f"Build mode: {build_mode}",
+        f"Experimental minimal Qt: {minimal_qt}",
         "",
     ]
     for title, entries in (("Largest collected binaries", a.binaries), ("Largest data files", a.datas)):
@@ -70,9 +128,25 @@ def write_bundle_report() -> None:
         for size, name, typecode, source in sorted(rows, reverse=True)[:50]:
             lines.append(f"{size:>12} bytes  {typecode:<3}  {name}  <-  {source}")
         lines.append("")
+
+    translations = []
+    for name, source, _typecode in a.datas:
+        normalized_name = name.replace("\\", "/").casefold()
+        if normalized_name.startswith("pyside6/translations/") and normalized_name.endswith(".qm"):
+            try:
+                size = Path(source).stat().st_size
+            except OSError:
+                size = 0
+            translations.append((size, name))
+    lines.append("Qt translation payload")
+    lines.append(f"Files: {len(translations)}")
+    lines.append(f"Total source bytes: {sum(size for size, _name in translations)}")
+    for size, name in sorted(translations, reverse=True):
+        lines.append(f"{size:>12} bytes  {name}")
+
     report_path = Path("build/bundle-analysis.txt")
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text("\n".join(lines), encoding="utf-8")
+    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 write_bundle_report()

@@ -30,6 +30,11 @@ function Get-Median {
     return $sorted[[int][math]::Floor($sorted.Count / 2)]
 }
 
+function Get-FolderBytes {
+    param([Parameter(Mandatory = $true)][string]$Folder)
+    return [long](Get-ChildItem -Path $Folder -File -Recurse | Measure-Object -Property Length -Sum).Sum
+}
+
 $root = (Get-Location).Path
 New-Item -ItemType Directory -Path "dist" -Force | Out-Null
 
@@ -40,6 +45,7 @@ Invoke-Checked "Run tests" { python -m pytest }
 Invoke-Checked "Compile source and tests" { python -m compileall -q taploom tests }
 
 $env:QT_QPA_PLATFORM = "offscreen"
+$env:TAPLOOM_EXPERIMENT_MINIMAL_QT = "0"
 $env:TAPLOOM_BUILD_MODE = "onefile"
 Invoke-Checked "Build one-file benchmark candidate" { python -m PyInstaller --clean --noconfirm --workpath build/benchmark-onefile --distpath dist/benchmark-onefile taploom.spec }
 $oneFileExe = Join-Path $root "dist/benchmark-onefile/Taploom.exe"
@@ -49,7 +55,6 @@ if ($LASTEXITCODE -ne 0) { throw "One-file frozen smoke test failed with exit co
 
 $env:TAPLOOM_BUILD_MODE = "onedir"
 Invoke-Checked "Build one-folder fast-start candidate" { python -m PyInstaller --clean --noconfirm --workpath build/benchmark-onedir --distpath dist/benchmark-onedir taploom.spec }
-Remove-Item Env:TAPLOOM_BUILD_MODE -ErrorAction SilentlyContinue
 $oneDirExe = Join-Path $root "dist/benchmark-onedir/Taploom/Taploom.exe"
 $oneDirFolder = Join-Path $root "dist/benchmark-onedir/Taploom"
 if (-not (Test-Path $oneDirExe)) { throw "Expected one-folder executable was not created: $oneDirExe" }
@@ -67,9 +72,28 @@ $fastZip = Join-Path $root "dist/Taploom-Windows-x64-Fast-Start.zip"
 if (Test-Path $fastZip) { Remove-Item $fastZip -Force }
 Compress-Archive -Path (Join-Path $fastPackageDir "*") -DestinationPath $fastZip -CompressionLevel Optimal
 
+$env:TAPLOOM_EXPERIMENT_MINIMAL_QT = "1"
+Invoke-Checked "Build minimal-Qt one-folder candidate (experimental)" { python -m PyInstaller --clean --noconfirm --workpath build/benchmark-minimal-qt --distpath dist/benchmark-minimal-qt taploom.spec }
+Remove-Item Env:TAPLOOM_EXPERIMENT_MINIMAL_QT -ErrorAction SilentlyContinue
+$minimalQtExe = Join-Path $root "dist/benchmark-minimal-qt/Taploom/Taploom.exe"
+$minimalQtFolder = Join-Path $root "dist/benchmark-minimal-qt/Taploom"
+if (-not (Test-Path $minimalQtExe)) { throw "Expected minimal-Qt executable was not created: $minimalQtExe" }
+& $minimalQtExe --smoke-test
+if ($LASTEXITCODE -ne 0) { throw "Minimal-Qt frozen smoke test failed with exit code $LASTEXITCODE" }
+
+$minimalPackageDir = Join-Path $root "dist/package-minimal-qt"
+New-Item -ItemType Directory -Path $minimalPackageDir -Force | Out-Null
+Copy-Item $minimalQtFolder $minimalPackageDir -Recurse
+Copy-Item (Join-Path $root "README.md") $minimalPackageDir
+Copy-Item (Join-Path $root "LICENSE") $minimalPackageDir
+Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") $minimalPackageDir
+Copy-Item (Join-Path $root "LICENSES") $minimalPackageDir -Recurse
+$minimalZip = Join-Path $root "dist/Taploom-Windows-x64-Minimal-Qt-Experiment.zip"
+if (Test-Path $minimalZip) { Remove-Item $minimalZip -Force }
+Compress-Archive -Path (Join-Path $minimalPackageDir "*") -DestinationPath $minimalZip -CompressionLevel Optimal
+
 $upxStatus = "not attempted"
 $upxVersion = $null
-$upxExe = $null
 $upxCandidate = Join-Path $root "dist/Taploom-UPX-Experiment.exe"
 try {
     $upxVersion = "5.3.1"
@@ -105,12 +129,21 @@ $benchmarkCandidates = @(
         Path = $oneFileExe
         ExecutableBytes = (Get-Item $oneFileExe).Length
         PackageBytes = (Get-Item $oneFileExe).Length
+        DirectoryBytes = $null
     },
     [PSCustomObject]@{
         Mode = "PyInstaller onedir"
         Path = $oneDirExe
         ExecutableBytes = (Get-Item $oneDirExe).Length
         PackageBytes = (Get-Item $fastZip).Length
+        DirectoryBytes = Get-FolderBytes -Folder $oneDirFolder
+    },
+    [PSCustomObject]@{
+        Mode = "PyInstaller onedir minimal Qt"
+        Path = $minimalQtExe
+        ExecutableBytes = (Get-Item $minimalQtExe).Length
+        PackageBytes = (Get-Item $minimalZip).Length
+        DirectoryBytes = Get-FolderBytes -Folder $minimalQtFolder
     }
 )
 if (Test-Path $upxCandidate) {
@@ -119,10 +152,10 @@ if (Test-Path $upxCandidate) {
         Path = $upxCandidate
         ExecutableBytes = (Get-Item $upxCandidate).Length
         PackageBytes = (Get-Item $upxCandidate).Length
+        DirectoryBytes = $null
     }
 }
 
-# Warm both filesystem paths once, then alternate candidates to reduce order bias.
 foreach ($candidate in $benchmarkCandidates) {
     [void](Invoke-StartupMeasurement -ExecutablePath $candidate.Path)
 }
@@ -145,6 +178,7 @@ foreach ($candidate in $benchmarkCandidates) {
         Mode = $candidate.Mode
         ExecutableBytes = $candidate.ExecutableBytes
         PackageBytes = $candidate.PackageBytes
+        DirectoryBytes = $candidate.DirectoryBytes
         RunsMilliseconds = $samples
         MedianMilliseconds = Get-Median -Values $samples
         MinimumMilliseconds = ($samples | Measure-Object -Minimum).Minimum
@@ -164,7 +198,7 @@ $reportPath = Join-Path $root "dist/performance-results.json"
 $report | ConvertTo-Json -Depth 6 | Set-Content -Path $reportPath -Encoding utf8
 
 $checksumLines = @()
-$checksumTargets = @($fastZip, $oneFileExe)
+$checksumTargets = @($fastZip, $minimalZip, $oneFileExe)
 if (Test-Path $upxCandidate) { $checksumTargets += $upxCandidate }
 foreach ($target in $checksumTargets) {
     $hash = (Get-FileHash -Path $target -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -175,5 +209,6 @@ $checksumLines | Set-Content -Path (Join-Path $root "dist/EXPERIMENT-SHA256SUMS.
 Write-Host "Packaging benchmark completed."
 Write-Host "One-file EXE bytes: $((Get-Item $oneFileExe).Length)"
 Write-Host "Fast-start ZIP bytes: $((Get-Item $fastZip).Length)"
+Write-Host "Minimal-Qt ZIP bytes: $((Get-Item $minimalZip).Length)"
 Write-Host "UPX status: $upxStatus"
 Write-Host "Results: $reportPath"
