@@ -102,15 +102,22 @@ def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv if argv is None else argv)
     smoke_test = "--smoke-test" in arguments
     startup_benchmark = "--startup-benchmark" in arguments
-    if smoke_test or startup_benchmark:
+    native_ui_smoke_test = "--native-ui-smoke-test" in arguments
+    if native_ui_smoke_test:
+        # Exercise the real Windows platform plugin instead of Qt's offscreen backend.
+        os.environ.pop("QT_QPA_PLATFORM", None)
+    elif smoke_test or startup_benchmark:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     configure_logging()
     app = QApplication([arguments[0] if arguments else "Taploom"])
     app.setApplicationName("Taploom")
     app.setOrganizationName("Taploom")
     app.setStyle("Fusion")
-    if smoke_test or startup_benchmark:
-        return _run_frozen_smoke_test(app, show_window=startup_benchmark)
+    if smoke_test or startup_benchmark or native_ui_smoke_test:
+        return _run_frozen_smoke_test(
+            app,
+            show_window=startup_benchmark or native_ui_smoke_test,
+        )
     window = MainWindow()
     window.show()
     return app.exec()

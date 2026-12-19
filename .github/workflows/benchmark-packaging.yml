@@ -34,9 +34,10 @@ jobs:
           path: |
             dist/Taploom-Windows-x64-Fast-Start.zip
             dist/Taploom-Windows-x64-Minimal-Qt-Experiment.zip
+            dist/Taploom-Minimal-Qt-Experiment.exe
             dist/Taploom-UPX-Experiment.exe
             dist/performance-results.json
             dist/EXPERIMENT-SHA256SUMS.txt
-            build/bundle-analysis.txt
+            build/bundle-analysis-*.txt
           if-no-files-found: error
           retention-days: 30

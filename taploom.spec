@@ -16,6 +16,10 @@ if build_mode not in {"onefile", "onedir"}:
     raise ValueError(f"Unsupported TAPLOOM_BUILD_MODE: {build_mode}")
 
 minimal_qt = os.environ.get("TAPLOOM_EXPERIMENT_MINIMAL_QT") == "1"
+build_variant = os.environ.get(
+    "TAPLOOM_BUILD_VARIANT",
+    f"{build_mode}-{'minimal-qt' if minimal_qt else 'full'}",
+)
 
 a = Analysis(
     ["taploom/__main__.py"],
@@ -113,6 +117,7 @@ def write_bundle_report() -> None:
         "Taploom PyInstaller bundle analysis",
         f"Build mode: {build_mode}",
         f"Experimental minimal Qt: {minimal_qt}",
+        f"Build variant: {build_variant}",
         "",
     ]
     for title, entries in (("Largest collected binaries", a.binaries), ("Largest data files", a.datas)):
@@ -144,7 +149,7 @@ def write_bundle_report() -> None:
     for size, name in sorted(translations, reverse=True):
         lines.append(f"{size:>12} bytes  {name}")
 
-    report_path = Path("build/bundle-analysis.txt")
+    report_path = Path("build") / f"bundle-analysis-{build_variant}.txt"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

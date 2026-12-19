@@ -7,16 +7,19 @@ Goal: make Taploom as small as practical and quick to open without removing mous
 | Build | EXE / archive size | Median startup |
 |---|---:|---:|
 | Previous verified EXE baseline | 50,345,988 bytes | not measured |
-| Current standard one-file EXE | 33,872,839 bytes | — |
-| One-file benchmark candidate | 33,871,535 bytes | 1,833.61 ms |
-| One-folder portable ZIP | 34,909,055 bytes | 349.14 ms |
-| One-file + UPX 5.3.1 | 30,381,557 bytes | 2,085.98 ms |
+| Current standard one-file EXE | 33,871,473 bytes | — |
+| One-file full benchmark candidate | 33,872,166 bytes | 1,709.43 ms |
+| One-folder full portable ZIP | 34,909,333 bytes | 234.60 ms |
+| One-folder minimal-Qt ZIP | 28,659,238 bytes | 240.95 ms |
+| One-file + UPX 5.3.1, earlier successful run | 30,381,557 bytes | 2,085.98 ms |
 
-The pynput collection reduction cut the standard executable by 16,473,149 bytes (32.72%) compared with the previous baseline. The current standard one-file build passed the Windows frozen smoke test.
+The pynput collection reduction cut the standard executable by 16,474,515 bytes (32.72%) compared with the previous baseline. The current standard one-file build passed the Windows frozen smoke test.
 
-The one-folder ZIP is 1,037,520 bytes (about 3.06%) larger than the one-file benchmark candidate, but its measured median startup was 5.25 times faster (about 81% less elapsed time). The benchmark ran five trials per candidate after a warm-up on the same hosted Windows runner.
+The full one-folder package starts about 7.29 times faster than the one-file package in the latest same-runner comparison. The minimal-Qt one-folder package is 6,250,095 bytes (17.91%) smaller than the full one-folder ZIP, while its measured median startup is only 6.35 ms (2.71%) slower. The five-sample timings overlap; there is no evidence of a meaningful startup regression from these exclusions.
 
-UPX reduced the one-file executable by 3,489,978 bytes (about 10.30%), but increased median startup by 252.37 ms (about 13.76%) compared with uncompressed one-file. Keep UPX disabled in the default build: its smaller file came with slower startup.
+The minimal-Qt build removed 104 collected files totaling 18,693,580 source bytes. It excludes unused QtNetwork/TLS binaries and non-Russian Qt translations. The three Russian Qt translation files are retained. Source inspection found no imports of QtNetwork or QNetwork.
+
+UPX reduced the one-file executable by 3,489,978 bytes (about 10.30%) in an earlier successful one-file experiment, but increased median startup by 252.37 ms (about 13.76%) compared with that experiment's uncompressed one-file candidate. Keep UPX disabled in the default build. A later repeat run exposed a benchmark-script mode-reset bug, which is being corrected separately; it did not invalidate the earlier successful UPX measurement.
 
 ## Findings
 
@@ -24,10 +27,10 @@ UPX reduced the one-file executable by 3,489,978 bytes (about 10.30%), but incre
 - The spec excludes opengl32sw.dll, an unused software OpenGL renderer for this Qt Widgets application.
 - Broad pynput collection was replaced by four explicit Windows backend modules.
 - Source imports use QtCore, QtGui, and QtWidgets; no project source imports QtNetwork/QNetwork.
-- The PyInstaller report contains 46 large Qt translation files listed in the top data entries, totaling at least about 6.8 MB of source files beyond the retained Russian translation. The app has its own English/Russian UI strings.
-- The current analysis also shows QtNetwork, QtNetwork plugins, and OpenSSL DLLs coming into the collected bundle despite no direct QtNetwork use. Their exclusion is being tested as an isolated candidate only.
+- The full collected package contained 99 Qt translation files (7,125,049 source bytes). The minimal profile keeps the Russian Qt resources and drops other locales.
+- The full package also collected QtNetwork, its TLS plugins, and OpenSSL DLLs from the Windows build environment despite no direct QtNetwork use. The minimal candidate removes these; the offscreen frozen smoke test passed.
 - Startup figures measure process start through actual MainWindow construction, show, Qt event processing, and close using fake OS adapters. They do not include real global hotkey registration, physical clicks, or Windows compositor latency. Treat them as controlled packaging comparisons, not guaranteed user-machine timings.
-- UPX 5.3.1 was downloaded from its official Win64 release archive and checked against SHA-256 9ff51d1646153b33e8c595b02a4f042fe76be6e7f0abcb752918373ac1f9af04; its build and frozen smoke test passed.
+- UPX 5.3.1 was downloaded from its official Win64 release archive and checked against SHA-256 9ff51d1646153b33e8c595b02a4f042fe76be6e7f0abcb752918373ac1f9af04.
 
 ## Checklist
 
@@ -39,12 +42,15 @@ UPX reduced the one-file executable by 3,489,978 bytes (about 10.30%), but incre
 - [x] Simplify the build environment guard.
 - [x] Run Ruff, pytest, compileall, Windows build, and frozen smoke test.
 - [x] Measure exact one-file size against the previous baseline.
-- [x] Compare one-file, one-folder, and UPX startup medians across five warm trials.
-- [x] Verify the UPX archive checksum and frozen smoke test.
+- [x] Compare one-file and one-folder startup medians across five warm trials.
+- [x] Verify the UPX archive checksum and a successful UPX frozen smoke test.
 - [x] Generate a report of the largest binaries and data files.
-- [ ] Test a minimal Qt build retaining Russian Qt translations while excluding unrelated translations and unused QtNetwork/TLS components.
-- [ ] Compare minimal Qt candidate size and startup against the full one-folder package.
-- [ ] Inspect possible environment-contaminated DLLs from MySQL/JDK before removing any further.
+- [x] Build the minimal-Qt one-folder candidate and pass its offscreen frozen smoke test.
+- [x] Measure the minimal-Qt package size and startup against the full one-folder package.
+- [ ] Run native Windows platform-plugin smoke tests on the full and minimal folder candidates.
+- [ ] Build and compare the minimal-Qt one-file candidate.
+- [ ] Repeat the UPX measurement after correcting the one-file mode reset.
+- [ ] Inspect additional optional image/style/touch plugins before excluding any more Qt components.
 - [ ] Evaluate pyside6-deploy/Nuitka as a separate measured alternative.
 - [ ] Review distribution and LGPL relinking requirements before choosing a release format.
 
@@ -67,9 +73,9 @@ UPX reduced the one-file executable by 3,489,978 bytes (about 10.30%), but incre
 
 ## Environment
 
-- Windows x64, Python 3.12.
+- Windows x64, Python 3.12.10.
 - PyInstaller 6.22.3.
 - PySide6-Essentials 6.12.1.
 - Previous EXE: 50,345,988 bytes.
-- Current standard one-file EXE: 33,872,839 bytes.
+- Current standard one-file EXE: 33,871,473 bytes.
 - Baseline portable ZIP: 50,031,677 bytes.
