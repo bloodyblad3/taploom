@@ -60,7 +60,7 @@ def configure_logging() -> None:
     root.addHandler(handler)
 
 
-def _run_frozen_smoke_test(app: QApplication) -> int:
+def _run_frozen_smoke_test(app: QApplication, *, show_window: bool = False) -> int:
     """Construct and close the real UI with fake OS adapters and temporary storage."""
     if getattr(sys, "frozen", False) and sys.platform == "win32":
         # pynput loads its platform backend dynamically; verify these imports
@@ -87,6 +87,12 @@ def _run_frozen_smoke_test(app: QApplication) -> int:
         if not window.start_button.isEnabled() or window.stop_button.isEnabled():
             window.close()
             return 3
+        if show_window:
+            window.show()
+            app.processEvents()
+            if not window.isVisible():
+                window.close()
+                return 4
         window.close()
         app.processEvents()
     return 0
@@ -95,15 +101,16 @@ def _run_frozen_smoke_test(app: QApplication) -> int:
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv if argv is None else argv)
     smoke_test = "--smoke-test" in arguments
-    if smoke_test:
+    startup_benchmark = "--startup-benchmark" in arguments
+    if smoke_test or startup_benchmark:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     configure_logging()
     app = QApplication([arguments[0] if arguments else "Taploom"])
     app.setApplicationName("Taploom")
     app.setOrganizationName("Taploom")
     app.setStyle("Fusion")
-    if smoke_test:
-        return _run_frozen_smoke_test(app)
+    if smoke_test or startup_benchmark:
+        return _run_frozen_smoke_test(app, show_window=startup_benchmark)
     window = MainWindow()
     window.show()
     return app.exec()
